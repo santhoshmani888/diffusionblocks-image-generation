@@ -1,0 +1,6 @@
+High: best specialist High, assigned vs baseline +0.30%
+Mid: best specialist Mid, assigned vs baseline +1.35%
+Low: best specialist Low, assigned vs baseline +1.09%
+karras: high/mid/low [33, 4, 13], first step 80.00 -> 71.50
+quantile: high/mid/low [17, 16, 17], first step 80.00 -> 3.51
+Throughput ratio 2.82x, tensor peak reduction 59.4%, FID delta +3.863

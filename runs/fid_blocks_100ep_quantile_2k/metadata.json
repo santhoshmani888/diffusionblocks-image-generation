@@ -1,0 +1,23 @@
+{
+  "mode": "blocks",
+  "checkpoint": "runs/blocks_100epochs.pt",
+  "checkpoint_step": 29298,
+  "seed": 42,
+  "num_images": 2000,
+  "num_steps": 50,
+  "cfg_scale": 2.0,
+  "schedule": "quantile",
+  "class_counts": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "image_format": "RGB PNG, 32x32, uint8"
+}

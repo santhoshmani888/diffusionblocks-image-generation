@@ -1,0 +1,169 @@
+# DiffusionBlocks on CIFAR-10
+
+A small, independent reproduction of **DiffusionBlocks: Block-wise Neural Network Training via Diffusion Interpretation** (ICLR 2026), using class-conditional DiT-S/2 and EDM. This repository compares a 12-layer end-to-end denoiser (**B=1**) with three independently trained 4-layer denoisers (**B=3**).
+
+**Main finding:** at 100 effective epochs and 50,000 generated test images, B=3 uses much less training memory and inference compute, but it **does not beat B=1 on FID** in our implementation: **36.873 vs 33.010** (lower is better). See [REPORT.md](REPORT.md) for results and limits, and [DECISION_LOG.md](DECISION_LOG.md) for design choices and AI-use disclosure.
+
+## Check the saved evidence on CPU
+
+Run `python3 audit.py` from this directory with Python 3.12. The script reads the saved specialization CSV and metric summary, reconstructs both noise schedules in scalar arithmetic, and reports the first Euler interval and region counts. Compare with [expected output](results/audit.txt). This checks reported arithmetic and routing, without rerunning training or FID.
+
+The middle specialist receives just four of 50 Karras updates. Equalizing step counts also changes the first interval. See the [paired experiment plan](NEXT.md).
+
+Based on [Shing, Koyama and Akiba, DiffusionBlocks](https://arxiv.org/abs/2506.14202) and the [authors’ repository](https://github.com/SakanaAI/DiffusionBlocks). The paper comparison below uses Table 2.
+
+## How it works
+
+```mermaid
+flowchart TB
+    X[Clean CIFAR-10 image and class] --> N[Sample noise level sigma; add Gaussian noise]
+    N --> R{Training mode}
+    R -->|B=1| F[One 12-layer DiT; update all 12 layers]
+    R -->|B=3| S[Select high, middle, or low noise region]
+    S --> H[High-noise 4-layer DiT]
+    S --> M[Mid-noise 4-layer DiT]
+    S --> L[Low-noise 4-layer DiT]
+    F --> E[EDM-weighted denoising loss]
+    H --> E
+    M --> E
+    L --> E
+```
+
+**The three specialists are not stacked in sequence.** Each is a separate EDM denoiser, with its own patch embedding, time/class conditioning, four transformer layers and output head. During training, one specialist receives an optimizer update; during sampling, only the specialist assigned to the current noise level runs.
+
+```mermaid
+flowchart LR
+    Z[Gaussian image noise, sigma = 80] --> T[50 Euler steps]
+    T --> C[Conditional and unconditional predictions; CFG = 2]
+    C --> D{Current sigma}
+    D -->|high| H[High specialist]
+    D -->|middle| M[Middle specialist]
+    D -->|low| L[Low specialist]
+    H --> U[One Euler update]
+    M --> U
+    L --> U
+    U --> T
+    T --> O[RGB image, 32 by 32]
+```
+
+For **B=1**, replace the three specialists with one 12-layer DiT at every step. The sampler makes two denoiser calls per Euler step when CFG is 2.0 (100 calls per image). The code supports **Karras** and **quantile** sigma schedules; the matched final comparison uses **Karras for both models**.
+
+## Setup
+
+Python **3.12** was used in development. Install a PyTorch + torchvision pair compatible with your machine first, especially on NVIDIA CUDA (use the [official PyTorch selector](https://pytorch.org/get-started/locally/)). Then:
+
+```bash
+# From the repository root, with a virtual environment activated
+python -m pip install -e '.[dev]'
+python -c 'import torch; print("CUDA:", torch.cuda.is_available(), "MPS:", torch.backends.mps.is_available())'
+```
+
+The project uses `torch`, `torchvision`, `numpy`, `Pillow`, and `clean-fid`. We pin **SciPy 1.16.3** because the evaluated `clean-fid` version calls the older `scipy.linalg.sqrtm(..., disp=False)` API. Data are downloaded automatically to `data/` by torchvision on first use. `get_device()` selects CUDA, then MPS, then CPU. **All reported GPU benchmarks were measured on Apple M4 Pro MPS; CUDA execution remains to be verified on actual NVIDIA hardware.**
+
+### Tests
+
+```bash
+PYTHONPATH=src python tests/test_noise.py
+PYTHONPATH=src python tests/test_diffusionblocks.py
+PYTHONPATH=src python tests/test_sampler.py
+PYTHONPATH=src python tests/test_resume_equivalence.py
+# On an NVIDIA machine only:
+PYTHONPATH=src python tests/smoke_cuda.py
+```
+
+Some training/data tests require a local CIFAR-10 download. The CUDA smoke test uses synthetic tensors and does not download data.
+
+## Reproducing the experiments
+
+All commands are run from the repository root. `--max-steps` specifies the **absolute** optimizer step target; use `--resume` to continue a saved run. The effective batch is 32 microbatch images × 16 accumulation steps = **512**. The checkpoints and 50k PNG datasets are large and **not included in this source archive**.
+
+```bash
+mkdir -p runs logs
+
+# 100 effective epochs, B=1 (9,766 full-model updates)
+PYTHONPATH=src python -m dblocks.train \
+  --mode baseline --max-steps 9766 --batch-size 32 \
+  --grad-accum-steps 16 --lr 1e-4 --seed 42 \
+  --checkpoint runs/baseline.pt --save-every 50 --log-every 100
+
+# 100 effective epochs per specialist, B=3 (29,298 total updates)
+PYTHONPATH=src python -m dblocks.train \
+  --mode blocks --max-steps 29298 --batch-size 32 \
+  --grad-accum-steps 16 --lr 1e-4 --seed 42 \
+  --block-schedule balanced --checkpoint runs/blocks.pt \
+  --save-every 150 --log-every 300
+```
+
+For example, to resume: use `--resume runs/baseline.pt` and the same training arguments, instead of `--checkpoint`. The resume logic restores optimizer and RNG states. Training schedules/seed and effective batch must match the checkpoint.
+
+### Sample generation and test FID
+
+```bash
+# Change --mode and --checkpoint for B=3; use a fresh output directory.
+PYTHONPATH=src python -m dblocks.export_samples \
+  --mode baseline --checkpoint runs/baseline.pt \
+  --output-dir runs/baseline_50k --num-images 50000 \
+  --batch-size 32 --num-steps 50 --cfg-scale 2 \
+  --schedule karras --seed 42
+
+python - <<'PY'
+from cleanfid import fid
+print(fid.compute_fid(
+    'runs/baseline_50k', dataset_name='cifar10', dataset_res=32,
+    dataset_split='test', mode='clean', device='cpu', batch_size=32,
+    num_workers=0, use_dataparallel=False))
+PY
+```
+
+Samples are 32×32 RGB PNGs, class-balanced (5,000 per class for 50k). The exporter writes `metadata.json` with checkpoint, step, sigma schedule, CFG and class counts. Use `--mode blocks --checkpoint runs/blocks.pt` for B=3. The `--schedule quantile` alternative was tested separately as an ablation, not used in the matched 50k comparison.
+
+## Results at a glance
+
+| Measure | B=1 | B=3 | Notes |
+|---|---:|---:|---|
+| **Test Clean-FID ↓ (50k, 100 epochs)** | **33.010** | **36.873** | Same 50-step Euler / CFG 2 / Karras protocol; one seed |
+| Train Clean-FID ↓ (50k) | Not completed | 35.243 | Not the paper's ADM train-FID protocol |
+| Parameters | 32.48M | 33.59M total | Only one 4-layer specialist runs at a time |
+| Peak training tensor memory | 4,189.8 MiB | 1,702.3 MiB | MPS, 32-image **microbatch**, not effective batch 512 |
+| Sampling throughput | 2.669 images/s | 7.529 images/s | MPS, batch 32, 50 steps, CFG 2 |
+| Dominant-operation FLOPs/image | 1.211 T | 0.404 T | 2 FLOPs/MAC; excludes pointwise ops |
+
+B=3's measured memory reduction is **2.46×**, sampling speedup **2.82×**, and estimated dominant-operation FLOP reduction **2.997×**. The difference from an exact 3× wall-clock or memory saving comes from embeddings, activations outside the transformer stack, memory movement, dispatch and other overhead. See [flops_measurement/FLOPS_METHOD.md](flops_measurement/FLOPS_METHOD.md) for what was counted.
+
+## Qualitative samples
+
+Both grids use the completed 100-epoch checkpoints,
+50-step Euler sampling, CFG 2.0, the Karras schedule
+and seed 42. Classes cycle through CIFAR-10 labels.
+
+### Baseline B=1
+
+![Baseline samples](assets/baseline_100ep.png)
+
+### DiffusionBlocks B=3
+
+![DiffusionBlocks samples](assets/blocks_100ep.png)
+
+## Are blocks specialized?
+
+We evaluated each specialist **in every sigma region**, plus the B=1 baseline, with the same 1,024 held-out CIFAR-10 test images and noise draws per region. Every specialist had the lowest loss **among the three specialists** in its assigned region (3/3 matches). B=1 nevertheless had slightly lower weighted EDM loss in all three regions. This shows regional specialization, **not** a causal explanation of better FID. Full matrix and caveats are in [REPORT.md](REPORT.md).
+
+```bash
+PYTHONPATH=src python tests/eval_specialization.py \
+  --baseline runs/baseline.pt --blocks runs/blocks.pt \
+  --num-images 1024 --batch-size 32 \
+  --output-csv runs/specialization.csv
+PYTHONPATH=src python tests/profile_flops.py --output runs/flops.json
+```
+
+## Repository map
+
+- `src/dblocks/dit.py`, `edm.py`, `noise.py`: DiT, EDM objective/preconditioning, noise partitions
+- `src/dblocks/blocks.py`, `sampler.py`: independent specialists, block routing, CFG and Euler sampling
+- `src/dblocks/train.py`, `checkpoint.py`: training, gradient accumulation and resuming
+- `src/dblocks/export_samples.py`, `generate.py`: FID PNG export and small sample grids
+- `tests/`: functional tests, efficiency profiling and specialization experiment
+- `runs/`: included **small** results/metadata only; model weights and generated images are excluded
+- [REPORT.md](REPORT.md), [DECISION_LOG.md](DECISION_LOG.md): research findings, limitations, decisions and AI-use disclosure
+
+**Scope:** this is a standalone image-generation implementation based on the paper. The official released DiffusionBlocks code covers classification; the image-generation implementation was not available to validate exact parity. This repository does **not** contain a copied upstream codebase. No claim of exact published-implementation equivalence is made.

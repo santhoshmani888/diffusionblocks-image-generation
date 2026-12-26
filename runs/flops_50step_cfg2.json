@@ -1,0 +1,70 @@
+{
+  "metric": "dominant_operator_flops",
+  "flop_definition": "2 FLOPs/MAC; Linear, Conv2d, attention QK^T and AV",
+  "excluded": [
+    "bias additions",
+    "LayerNorm",
+    "GELU/SiLU",
+    "softmax",
+    "EDM preconditioning pointwise ops",
+    "CFG arithmetic",
+    "Euler integration pointwise ops",
+    "PNG encoding",
+    "FID extraction"
+  ],
+  "image_size": [
+    3,
+    32,
+    32
+  ],
+  "cfg_scale": 2.0,
+  "num_euler_steps": 50,
+  "denoiser_calls_per_image": 100,
+  "baseline_parameters": 32475660,
+  "blocks_parameters_total": 33587748,
+  "per_denoiser_forward_flops": {
+    "baseline": 12106629120,
+    "block": 4039409664
+  },
+  "per_denoiser_forward_breakdown": {
+    "baseline": {
+      "conv2d": 2359296,
+      "linear": 7272431616,
+      "mha_projections": 3623878656,
+      "mha_qk_av": 1207959552
+    },
+    "block": {
+      "conv2d": 2359296,
+      "linear": 2426437632,
+      "mha_projections": 1207959552,
+      "mha_qk_av": 402653184
+    }
+  },
+  "per_image_flops": {
+    "baseline": 1210662912000,
+    "blocks": 403940966400
+  },
+  "per_image_tflops": {
+    "baseline": 1.210662912,
+    "blocks": 0.4039409664
+  },
+  "ratio_baseline_over_blocks": 2.9971283249373344,
+  "actual_sampler_calls_by_schedule": {
+    "karras": 100,
+    "quantile": 100
+  },
+  "block_steps_by_schedule": {
+    "karras": [
+      33,
+      4,
+      13
+    ],
+    "quantile": [
+      17,
+      16,
+      17
+    ]
+  },
+  "flop_device": "cpu",
+  "notes": "Architecture counts, not elapsed time or hardware FLOP counters. No checkpoints loaded."
+}

@@ -1,0 +1,49 @@
+.DS_Store
+__pycache__/
+.venv/
+*.egg-info/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+.env*
+data/
+logs/
+runs/**/*.png
+*.log
+
+# Python
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Environments
+venv/
+.env
+.env.*
+
+# Model checkpoints
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# Experiment outputs
+outputs/
+checkpoints/
+wandb/
+tensorboard/
+datasets/
+*.npz
+*.npy
+
+# Local development
+.idea/
+.vscode/
+.DS_Store

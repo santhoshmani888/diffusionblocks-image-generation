@@ -1,0 +1,48 @@
+{
+  "protocol": {
+    "dataset": "CIFAR-10",
+    "training_effective_epochs": 100,
+    "effective_batch_size": 512,
+    "image_shape": [3, 32, 32],
+    "sampler": "50-step Euler",
+    "guidance_scale": 2.0,
+    "sigma_schedule_primary": "karras",
+    "fid_mode_test": "clean",
+    "generated_samples_per_model_test": 50000,
+    "fid_generation_seeds_per_model": 1,
+    "fid_repeated_run_variance": null
+  },
+  "models": {
+    "baseline": {
+      "parameters": 32475660,
+      "final_optimizer_updates": 9766,
+      "test_clean_fid_50k": 33.010,
+      "train_clean_fid_50k": null,
+      "peak_training_tensor_allocation_mib_microbatch32": 4189.8,
+      "sampling_images_per_second_batch32": 2.669,
+      "estimated_dominant_operator_tflops_per_image": 1.210662912
+    },
+    "blocks3": {
+      "parameters_total": 33587748,
+      "final_optimizer_updates_total": 29298,
+      "final_optimizer_updates_per_block": [9766, 9766, 9766],
+      "test_clean_fid_50k": 36.873,
+      "train_clean_fid_50k": 35.243,
+      "peak_training_tensor_allocation_mib_microbatch32": 1702.3,
+      "sampling_images_per_second_batch32": 7.529,
+      "estimated_dominant_operator_tflops_per_image": 0.4039409664
+    }
+  },
+  "specialization": {
+    "heldout_cifar10_images_per_region": 1024,
+    "noise_region_order": ["high", "middle", "low"],
+    "weighted_edm_loss": {
+      "baseline": [0.196460, 0.129375, 0.247807],
+      "high_specialist": [0.197040, 0.142357, 0.565697],
+      "middle_specialist": [0.394760, 0.131122, 0.380816],
+      "low_specialist": [0.657476, 0.146202, 0.250508]
+    },
+    "diagonal_matches_among_specialists": 3
+  },
+  "provenance": "Training steps, FLOPs JSON and specialization CSV are included with this repository. Final 50k test FIDs and B=3 train Clean-FID were reported by the experiment runner. The archive does not include the large checkpoints or generated PNG sets; the B=3 50k extraction log was run on another Mac and is not included."
+}

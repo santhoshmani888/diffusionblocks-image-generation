@@ -1,0 +1,23 @@
+{
+  "mode": "baseline",
+  "checkpoint": "runs/baseline_100epochs.pt",
+  "checkpoint_step": 9766,
+  "seed": 42,
+  "num_images": 50000,
+  "num_steps": 50,
+  "cfg_scale": 2.0,
+  "schedule": "karras",
+  "class_counts": [
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000,
+    5000
+  ],
+  "image_format": "RGB PNG, 32x32, uint8"
+}
