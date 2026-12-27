@@ -1,0 +1,21 @@
+{
+  "num_images": 50000,
+  "checkpoint_step": 9766,
+  "seed": 42,
+  "schedule": "karras",
+  "num_steps": 50,
+  "cfg_scale": 2.0,
+  "model": "baseline",
+  "dataset": "cifar10",
+  "reference_split": "test",
+  "mode": "clean",
+  "device": "cpu",
+  "fid": 33.00978591571345,
+  "versions": {
+    "clean-fid": "0.1.35",
+    "torch": "2.7.1",
+    "torchvision": "0.22.1",
+    "numpy": "1.26.4",
+    "scipy": "1.16.3"
+  }
+}

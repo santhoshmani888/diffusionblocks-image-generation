@@ -3,7 +3,11 @@
     "dataset": "CIFAR-10",
     "training_effective_epochs": 100,
     "effective_batch_size": 512,
-    "image_shape": [3, 32, 32],
+    "image_shape": [
+      3,
+      32,
+      32
+    ],
     "sampler": "50-step Euler",
     "guidance_scale": 2.0,
     "sigma_schedule_primary": "karras",
@@ -16,7 +20,7 @@
     "baseline": {
       "parameters": 32475660,
       "final_optimizer_updates": 9766,
-      "test_clean_fid_50k": 33.010,
+      "test_clean_fid_50k": 33.00978591571345,
       "train_clean_fid_50k": 31.250823,
       "peak_training_tensor_allocation_mib_microbatch32": 4189.8,
       "sampling_images_per_second_batch32": 2.669,
@@ -25,7 +29,11 @@
     "blocks3": {
       "parameters_total": 33587748,
       "final_optimizer_updates_total": 29298,
-      "final_optimizer_updates_per_block": [9766, 9766, 9766],
+      "final_optimizer_updates_per_block": [
+        9766,
+        9766,
+        9766
+      ],
       "test_clean_fid_50k": 36.873,
       "train_clean_fid_50k": 35.243,
       "peak_training_tensor_allocation_mib_microbatch32": 1702.3,
@@ -35,14 +43,34 @@
   },
   "specialization": {
     "heldout_cifar10_images_per_region": 1024,
-    "noise_region_order": ["high", "middle", "low"],
+    "noise_region_order": [
+      "high",
+      "middle",
+      "low"
+    ],
     "weighted_edm_loss": {
-      "baseline": [0.196460, 0.129375, 0.247807],
-      "high_specialist": [0.197040, 0.142357, 0.565697],
-      "middle_specialist": [0.394760, 0.131122, 0.380816],
-      "low_specialist": [0.657476, 0.146202, 0.250508]
+      "baseline": [
+        0.19646,
+        0.129375,
+        0.247807
+      ],
+      "high_specialist": [
+        0.19704,
+        0.142357,
+        0.565697
+      ],
+      "middle_specialist": [
+        0.39476,
+        0.131122,
+        0.380816
+      ],
+      "low_specialist": [
+        0.657476,
+        0.146202,
+        0.250508
+      ]
     },
     "diagonal_matches_among_specialists": 3
   },
-  "provenance": "Training steps, FLOPs JSON and specialization CSV are included with this repository. B=1 train Clean-FID was scored on CPU from the existing 50k export (checkpoint step 9766, seed 42) and recorded to six decimals. Final 50k test FIDs and B=3 train Clean-FID were reported by the experiment runner. The archive does not include the large checkpoints or generated PNG sets; the B=3 50k extraction log was run on another Mac and is not included."
+  "provenance": "Training steps, FLOPs JSON and specialization CSV are included with this repository. B=1 train Clean-FID was scored on CPU from the existing 50k export (checkpoint step 9766, seed 42) and recorded to six decimals. Final 50k test FIDs and B=3 train Clean-FID were reported by the experiment runner. The archive does not include the large checkpoints or generated PNG sets; the B=3 50k extraction log was run on another Mac and is not included. Baseline test Clean-FID was independently rescored from the original 50,000 generated images and matched the historical result to three decimal places."
 }

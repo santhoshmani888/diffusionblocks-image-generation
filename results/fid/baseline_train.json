@@ -1,0 +1,16 @@
+{
+  "model": "baseline",
+  "dataset": "cifar10",
+  "reference_split": "train",
+  "mode": "clean",
+  "num_images": 50000,
+  "checkpoint_step": 9766,
+  "seed": 42,
+  "schedule": "karras",
+  "num_steps": 50,
+  "cfg_scale": 2.0,
+  "fid": 31.250822678826808,
+  "torch": "2.7.1",
+  "clean_fid": "0.1.35",
+  "scipy": "1.16.3"
+}
