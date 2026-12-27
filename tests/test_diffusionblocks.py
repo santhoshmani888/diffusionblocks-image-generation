@@ -4,7 +4,7 @@ import torch
 from dblocks.blocks import DiffusionBlocks
 
 
-def main():
+def test_diffusionblocks():
     torch.manual_seed(42)
 
     device = torch.device(
@@ -143,4 +143,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    test_diffusionblocks()

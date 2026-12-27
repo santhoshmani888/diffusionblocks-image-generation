@@ -1,8 +1,10 @@
+import pytest
 
 from dblocks.data import get_cifar10_loader
 
 
-def main():
+@pytest.mark.integration
+def test_effective_batch():
     microbatch_size = 32
     accumulation_steps = 16
     effective_batch_size = 512
@@ -40,4 +42,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    test_effective_batch()

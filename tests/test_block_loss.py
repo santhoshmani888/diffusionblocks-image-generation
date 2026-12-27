@@ -21,7 +21,7 @@ class TinyDenoiser(nn.Module):
         return self.scale * x
 
 
-def main():
+def test_block_loss():
     device = torch.device(
         "mps" if torch.backends.mps.is_available()
         else "cpu"
@@ -90,4 +90,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    test_block_loss()
