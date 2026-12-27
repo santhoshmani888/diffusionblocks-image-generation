@@ -17,7 +17,7 @@
       "parameters": 32475660,
       "final_optimizer_updates": 9766,
       "test_clean_fid_50k": 33.010,
-      "train_clean_fid_50k": null,
+      "train_clean_fid_50k": 31.250823,
       "peak_training_tensor_allocation_mib_microbatch32": 4189.8,
       "sampling_images_per_second_batch32": 2.669,
       "estimated_dominant_operator_tflops_per_image": 1.210662912
@@ -44,5 +44,5 @@
     },
     "diagonal_matches_among_specialists": 3
   },
-  "provenance": "Training steps, FLOPs JSON and specialization CSV are included with this repository. Final 50k test FIDs and B=3 train Clean-FID were reported by the experiment runner. The archive does not include the large checkpoints or generated PNG sets; the B=3 50k extraction log was run on another Mac and is not included."
+  "provenance": "Training steps, FLOPs JSON and specialization CSV are included with this repository. B=1 train Clean-FID was scored on CPU from the existing 50k export (checkpoint step 9766, seed 42) and recorded to six decimals. Final 50k test FIDs and B=3 train Clean-FID were reported by the experiment runner. The archive does not include the large checkpoints or generated PNG sets; the B=3 50k extraction log was run on another Mac and is not included."
 }
