@@ -1,3 +1,4 @@
+import pytest
 
 import json
 from pathlib import Path
@@ -32,6 +33,12 @@ def validate(folder):
     assert metadata["cfg_scale"] == 2.0
 
     print(f"{folder}: PASS")
+
+
+@pytest.mark.exports
+@pytest.mark.parametrize("mode", ["baseline", "blocks"])
+def test_fid_export(mode):
+    validate(Path("runs/fid_smoke") / mode)
 
 
 if __name__ == "__main__":

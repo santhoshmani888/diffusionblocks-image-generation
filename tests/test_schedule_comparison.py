@@ -1,54 +1,42 @@
+"""Check the actual sampler grids against the reported routing counts."""
 
-import math
-from collections import Counter
-from statistics import NormalDist
+import pytest
+import torch
 
-from dblocks.noise import equal_probability_boundaries
+from dblocks.blocks import DiffusionBlocks
 from dblocks.sampler import get_edm_sigmas
 
 
-def quantile_schedule(num_steps=50):
-    normal = NormalDist(mu=-1.2, sigma=1.2)
-
-    q_min = normal.cdf(math.log(0.002))
-    q_max = normal.cdf(math.log(80.0))
-
-    sigmas = []
-
-    for i in range(num_steps):
-        q = q_max + (q_min - q_max) * i / (num_steps - 1)
-        sigmas.append(math.exp(normal.inv_cdf(q)))
-
-    sigmas[0] = 80.0
-    sigmas[-1] = 0.002
-
-    return sigmas
+@pytest.fixture(scope="module")
+def router():
+    # Routing uses only the intervals. Avoid allocating full denoiser weights.
+    with torch.device("meta"):
+        return DiffusionBlocks(num_blocks=3)
 
 
-def block_counts(sigmas):
-    bounds = equal_probability_boundaries(3)
-    intervals = list(zip(bounds[:-1], bounds[1:]))[::-1]
+@pytest.mark.parametrize(
+    "schedule, counts, second",
+    [("karras", [33, 4, 13], 71.50), ("quantile", [17, 16, 17], 3.51)],
+)
+def test_schedule_allocation(router, schedule, counts, second):
+    grid = get_edm_sigmas(num_steps=50, schedule=schedule, device="cpu")
+    assert grid.shape == (51,)
+    assert grid[0].item() == pytest.approx(80.0)
+    assert grid[1].item() == pytest.approx(second, abs=0.01)
+    assert grid[-2].item() == pytest.approx(0.002)
+    assert grid[-1].item() == 0
+    assert torch.all(grid[:-1] > grid[1:])
+    indices = [router.select_block(s) for s in grid[:-1].tolist()]
+    assert [indices.count(i) for i in range(3)] == counts
+    assert indices == sorted(indices)
 
-    counts = Counter()
 
-    for sigma in sigmas:
-        sigma = min(max(float(sigma), 0.002), 80.0)
-
-        for idx, (low, high) in enumerate(intervals):
-            if low <= sigma <= high:
-                counts[idx + 1] += 1
-                break
-
-    return [counts[i] for i in (1, 2, 3)]
+@pytest.mark.parametrize("index", [0, 1])
+def test_exact_boundary_prefers_higher_noise(router, index):
+    boundary = router.intervals[index][0]
+    assert router.select_block(boundary) == index
+    assert router.select_block(boundary - 1e-8) == index + 1
 
 
-karras = get_edm_sigmas(num_steps=50)[:-1].tolist()
-quantile = quantile_schedule(50)
-
-print("Karras schedule:", block_counts(karras))
-print("Quantile schedule:", block_counts(quantile))
-
-assert sum(block_counts(karras)) == 50
-assert sum(block_counts(quantile)) == 50
-
-print("Schedule comparison: PASS")
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-q"]))

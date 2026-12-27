@@ -1,3 +1,4 @@
+import pytest
 
 import torch
 
@@ -6,7 +7,8 @@ from dblocks.dit import DiT
 from dblocks.edm import EDMPreconditioner, edm_training_loss
 
 
-def main():
+@pytest.mark.integration
+def test_train_smoke():
     torch.manual_seed(42)
 
     device = torch.device(
@@ -92,4 +94,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    test_train_smoke()

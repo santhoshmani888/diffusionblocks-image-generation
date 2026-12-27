@@ -1,3 +1,4 @@
+import pytest
 
 import torch
 import torch.nn.functional as F
@@ -7,7 +8,8 @@ from dblocks.dit import DiT
 from dblocks.edm import EDMPreconditioner
 
 
-def main():
+@pytest.mark.integration
+def test_overfit():
     torch.manual_seed(42)
 
     device = torch.device(
@@ -113,4 +115,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    test_overfit()

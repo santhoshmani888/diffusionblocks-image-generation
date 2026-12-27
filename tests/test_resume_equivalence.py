@@ -1,3 +1,4 @@
+import pytest
 
 import argparse
 import os
@@ -140,6 +141,12 @@ def main(mode):
         print("Global step:", resumed["step"])
         print("Updates per block:", resumed["update_counts"])
         print("Resume equivalence: PASS")
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("mode", ["baseline", "blocks"])
+def test_resume_equivalence(mode):
+    main(mode)
 
 
 if __name__ == "__main__":

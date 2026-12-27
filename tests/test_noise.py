@@ -10,7 +10,7 @@ from dblocks.noise import (
 )
 
 
-def main():
+def test_noise():
     bounds = equal_probability_boundaries(num_blocks=3)
 
     print("Sigma boundaries:", [round(x, 6) for x in bounds])
@@ -61,4 +61,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    test_noise()

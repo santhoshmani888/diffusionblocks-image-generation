@@ -17,7 +17,7 @@ class TinyDenoiser(nn.Module):
         return self.scale * x
 
 
-def main():
+def test_grad_accum():
     torch.manual_seed(42)
 
     clean = torch.randn(4, 3, 8, 8)
@@ -99,4 +99,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    test_grad_accum()

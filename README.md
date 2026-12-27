@@ -62,16 +62,25 @@ The project uses `torch`, `torchvision`, `numpy`, `Pillow`, and `clean-fid`. We 
 
 ### Tests
 
+Run from the repository root after installing the development dependencies.
+The default suite uses synthetic inputs. It exercises the model and sampler without
+downloading CIFAR-10, loading saved checkpoints or running the training CLI.
+
 ```bash
-PYTHONPATH=src python tests/test_noise.py
-PYTHONPATH=src python tests/test_diffusionblocks.py
-PYTHONPATH=src python tests/test_sampler.py
-PYTHONPATH=src python tests/test_resume_equivalence.py
-# On an NVIDIA machine only:
-PYTHONPATH=src python tests/smoke_cuda.py
+python -m pytest --collect-only -q
+python -m pytest -q
 ```
 
-Some training/data tests require a local CIFAR-10 download. The CUDA smoke test uses synthetic tensors and does not download data.
+Optional suites require additional resources. Integration tests may download CIFAR-10,
+train short runs and compare resumed and uninterrupted optimizer states for both modes.
+Export checks expect 20 PNGs and metadata in each of `runs/fid_smoke/baseline` and
+`runs/fid_smoke/blocks`. Use the CUDA smoke check only on an NVIDIA machine.
+
+```bash
+python -m pytest -q -m integration
+python -m pytest -q -m exports
+python tests/smoke_cuda.py
+```
 
 ## Reproducing the experiments
 
