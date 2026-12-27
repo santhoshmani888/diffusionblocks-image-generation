@@ -22,9 +22,10 @@ conda activate diffusionblocks
 python -m pip install -r environments/macos-arm64-py312.txt
 python -m pip install --no-deps -e .
 python -m pip check
+```
 
+## Validation
 
-Validation
 The following checks passed on the environment above.
 - MPS tensor computation
 - EDM preconditioning
@@ -36,7 +37,9 @@ The following checks passed on the environment above.
 - Sampling schedule comparison
 - Checkpoint metadata at 10, 60 and 100 epochs
 - Forward inference using both final checkpoints
-Scope
+
+## Scope
+
 This environment records successful local validation.
 A fresh-environment installation and full training reproduction
 remain to be verified.

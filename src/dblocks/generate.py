@@ -51,6 +51,9 @@ def main(args):
         denoiser = model
         schedule = "karras"
 
+    if args.schedule is not None:
+        schedule = args.schedule
+
     # Cycle through CIFAR-10 class labels.
     labels = (
         torch.arange(args.num_images, device=device) % 10
@@ -108,6 +111,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", required=True)
     parser.add_argument("--num-images", type=int, default=4)
     parser.add_argument("--num-steps", type=int, default=4)
+    parser.add_argument("--schedule", choices=["karras", "quantile"])
     parser.add_argument("--seed", type=int, default=42)
 
     args = parser.parse_args()

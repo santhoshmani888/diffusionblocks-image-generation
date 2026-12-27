@@ -10,11 +10,15 @@ Shing, Koyama and Akiba introduced the DiffusionBlocks method. Thanks to the aut
 
 The experiments compare a 12-layer denoiser (B=1) with three independent four-layer specialists (B=3). The study includes training and sampling code, efficiency benchmarks, paired evaluation and an analysis of how noise specialization changes across three checkpoints.
 
-**Main finding:** at 100 effective epochs and 50,000 generated test images, B=3 uses much less training memory and inference compute, but it **does not beat B=1 on FID** in our implementation: **36.873 vs 33.010** (lower is better). See [REPORT.md](REPORT.md) for results and limits, and [DECISION_LOG.md](DECISION_LOG.md) for design choices and AI-use disclosure.
+On an Apple M4 Pro, the specialists sampled 2.82× faster and used 59.4% less peak training tensor memory. The full model achieved lower test Clean-FID (33.010 vs 36.873, one 50,000-image evaluation per model). The [checkpoint study](#research-extension--noise-specialization-over-training) examines how their denoising losses changed during training.
+
+[Results and limitations](REPORT.md) · [Implementation decisions and AI assistance](DECISION_LOG.md)
 
 ## Check the saved evidence on CPU
 
 Run `python3 audit.py` from this directory with Python 3.12. The script reads the saved specialization CSV and metric summary, reconstructs both noise schedules in scalar arithmetic, and reports the first Euler interval and region counts. Compare with [expected output](results/audit.txt). This checks reported arithmetic and routing, without rerunning training or FID.
+
+Run `python3 scripts/check_release.py` to verify the local links and the arithmetic in both checkpoint tables.
 
 The middle specialist receives just four of 50 Karras updates. Equalizing step counts also changes the first interval. See the [paired experiment plan](NEXT.md).
 
@@ -184,9 +188,7 @@ B=3's measured memory reduction is **2.46×**, sampling speedup **2.82×**, and 
 
 ## Qualitative samples
 
-Both grids use the completed 100-epoch checkpoints,
-50-step Euler sampling, CFG 2.0, the Karras schedule
-and seed 42. Classes cycle through CIFAR-10 labels.
+These grids are illustrative. Their original generation settings were not recorded alongside the images. For new comparisons, pass `--schedule karras --num-steps 50` explicitly to `dblocks.generate` for both modes. For paired inputs, use `dblocks.export_samples --paired`.
 
 ### Baseline B=1
 
@@ -196,9 +198,9 @@ and seed 42. Classes cycle through CIFAR-10 labels.
 
 ![DiffusionBlocks samples](assets/blocks_100ep.png)
 
-## Are blocks specialized?
+## Single-draw specialization check at checkpoint 100
 
-We evaluated each specialist **in every sigma region**, plus the B=1 baseline, with the same 1,024 held-out CIFAR-10 test images and noise draws per region. Every specialist had the lowest loss **among the three specialists** in its assigned region (3/3 matches). B=1 nevertheless had slightly lower weighted EDM loss in all three regions. This shows regional specialization, **not** a causal explanation of better FID. Full matrix and caveats are in [REPORT.md](REPORT.md).
+This earlier run uses different image and noise draws from the checkpoint study below. We evaluated each specialist **in every sigma region**, plus the B=1 baseline, with the same 1,024 held-out CIFAR-10 test images and noise draws per region. Every specialist had the lowest loss **among the three specialists** in its assigned region (3/3 matches). B=1 nevertheless had slightly lower weighted EDM loss in all three regions. This shows regional specialization, **not** a causal explanation of better FID. Full matrix and caveats are in [REPORT.md](REPORT.md).
 
 ```bash
 PYTHONPATH=src python tests/eval_specialization.py \
@@ -217,8 +219,6 @@ PYTHONPATH=src python tests/profile_flops.py --output runs/flops.json
 - `tests/`: functional tests, efficiency profiling and specialization experiment
 - `runs/`: included **small** results/metadata only; model weights and generated images are excluded
 - [REPORT.md](REPORT.md), [DECISION_LOG.md](DECISION_LOG.md): research findings, limitations, decisions and AI-use disclosure
-
-**Scope:** this is a standalone image-generation implementation based on the paper. The official released DiffusionBlocks code covers classification; the image-generation implementation was not available to validate exact parity. This repository does **not** contain a copied upstream codebase. No claim of exact published-implementation equivalence is made.
 
 ## Research extension — Noise specialization over training
 
@@ -256,3 +256,12 @@ remain future work.
 - [Evaluation methodology](docs/specialization-dynamics.md)
 - [Numerical results](results/specialization_dynamics/summary.csv)
 - [Paired bootstrap changes](results/specialization_dynamics/changes.csv)
+
+### Redraw the figures from the published CSV
+
+```bash
+python -m pip install -e '.[plots]'
+python -m dblocks.dynamics --out results/specialization_dynamics --plot-summary
+```
+
+This redraws the stored estimates and intervals. See the [training and evaluation protocol](docs/specialization-dynamics.md) to rebuild the models and compute new estimates.
