@@ -149,7 +149,7 @@ Check both 100-epoch checkpoints locally with
 This writes ten images per model to temporary directories using four Euler steps
 and different batch sizes. It checks pairing only. It does not measure quality.
 
-### Sample generation and test FID
+### Sample generation and Clean-FID
 
 The historical results below used the original unpaired RNG path, which remains
 the default. New paired evaluations should be reported separately.
@@ -162,13 +162,13 @@ PYTHONPATH=src python -m dblocks.export_samples \
   --batch-size 32 --num-steps 50 --cfg-scale 2 \
   --schedule karras --seed 42
 
-python - <<'PY'
-from cleanfid import fid
-print(fid.compute_fid(
-    'runs/baseline_50k', dataset_name='cifar10', dataset_res=32,
-    dataset_split='test', mode='clean', device='cpu', batch_size=32,
-    num_workers=0, use_dataparallel=False))
-PY
+```
+
+Score the exported images using the [separate CPU scoring environment](environments/README.md#clean-fid-scoring-on-cpu). The split selects the real reference statistics. Both commands use the same generated images.
+
+```bash
+python scripts/score_fid.py runs/baseline_50k --split train --out outputs/b1-train.json
+python scripts/score_fid.py runs/baseline_50k --split test --out outputs/b1-test.json
 ```
 
 Samples are 32×32 RGB PNGs, class-balanced (5,000 per class for 50k). The exporter writes `metadata.json` with checkpoint, step, sigma schedule, CFG and class counts. Use `--mode blocks --checkpoint runs/blocks.pt` for B=3. The `--schedule quantile` alternative was tested separately as an ablation, not used in the matched 50k comparison.
@@ -178,7 +178,7 @@ Samples are 32×32 RGB PNGs, class-balanced (5,000 per class for 50k). The expor
 | Measure | B=1 | B=3 | Notes |
 |---|---:|---:|---|
 | **Test Clean-FID ↓ (50k, 100 epochs)** | **33.010** | **36.873** | Same 50-step Euler / CFG 2 / Karras protocol; one seed |
-| Train Clean-FID ↓ (50k) | Not completed | 35.243 | Not the paper's ADM train-FID protocol |
+| Train Clean-FID ↓ (50k) | **31.251** | 35.243 | CIFAR-10 train reference, Clean-FID protocol |
 | Parameters | 32.48M | 33.59M total | Only one 4-layer specialist runs at a time |
 | Peak training tensor memory | 4,189.8 MiB | 1,702.3 MiB | MPS, 32-image **microbatch**, not effective batch 512 |
 | Sampling throughput | 2.669 images/s | 7.529 images/s | MPS, batch 32, 50 steps, CFG 2 |

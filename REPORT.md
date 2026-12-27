@@ -20,7 +20,9 @@ Both ran on an Apple M4 Pro (24 GB unified RAM), with effective batch size **512
 | B=3 | **37.20** | **36.873** |
 | Difference (B=3 − B=1) | **−2.63** | **+3.863** |
 
-Our **baseline is better**, contrary to the paper's ranking. Both final scores use 50,000 class-balanced RGB samples, 100 effective epochs, 50-step Euler, CFG 2, Karras, and one nominal generation seed each (the initial Gaussian draws were not explicitly paired across architectures). The paper uses the **minimum of three** evaluations; we did not reproduce that repetition or measure a 50k FID variance. The paper's training-set FID uses ADM statistics, while our available B=3 train FID **35.243** is **Clean-FID**; the baseline train score was not completed.
+Our **baseline is better**, contrary to the paper's ranking. Both final scores use 50,000 class-balanced RGB samples, 100 effective epochs, 50-step Euler, CFG 2, Karras, and one nominal generation seed each (the initial Gaussian draws were not explicitly paired across architectures). The paper uses the **minimum of three** evaluations; we did not reproduce that repetition or measure a 50k FID variance.
+
+**Training reference.** Scoring the existing 50,000 baseline images against CIFAR-10 training statistics yielded Clean-FID 31.250823. The previously reported B=3 score was 35.243, a difference of about 3.992 points in favour of B=1. The paper used ADM statistics for train FID, so we keep this comparison separate. The test scores and B=3 train score are historical measurements. Only B=1 train was scored in this follow-up.
 
 **Sampling sensitivity.** At 60 epochs, B=3 test Clean-FID on 2k samples was **63.899 with Karras** and **70.506 with the quantile schedule**; the B=1 scores were **58.141** and **60.184**. At 100 epochs, B=3 2k scores were **49.495 (Karras)** and **57.280 (quantile)**. This makes noise discretization an important implementation choice. The paper's Appendix H describes nearly even step allocation across blocks but the exact CIFAR-10 image-generation sampler is not released. We used common Karras for the headline comparison to control this variable. **2k diagnostic FIDs must not be directly compared to 50k FIDs.**
 
@@ -52,3 +54,23 @@ We evaluated all three specialists and B=1 on the **same 1,024 held-out test ima
 | Low-noise specialist | 0.657476 | 0.146202 | 0.250508 |
 
 Each specialist is best **among specialists** in its own region (**3/3 diagonal matches**). But B=1 has slightly lower loss in every region: its advantage over the assigned specialist is about **0.30%, 1.35%, 1.09%** in high, middle and low noise. The off-diagonal evaluations largely test noise levels outside each specialist's usual training distribution. This confirms region-specific behavior, **not superiority over B=1 or a causal reason for FID**. This is one deterministic evaluation, with no repeated-noise confidence intervals.
+
+## Evaluation reproducibility
+
+The original 50,000 baseline samples were rescored against
+both CIFAR-10 reference splits using a dedicated CPU
+Clean-FID environment.
+
+| Reference split | Clean-FID |
+|---|---:|
+| Train | 31.250823 |
+| Test | 33.009786 |
+
+The recomputed test score agrees with the historical
+measurement of 33.010 to three decimal places.
+
+This verifies the scoring pipeline on the existing samples.
+Independent training and generation runs remain future work.
+
+- [Training reference evaluation](results/fid/baseline_train.json)
+- [Test reference evaluation](results/fid/baseline_test.json)
