@@ -1,6 +1,14 @@
 # DiffusionBlocks on CIFAR-10
 
-A small, independent reproduction of **DiffusionBlocks: Block-wise Neural Network Training via Diffusion Interpretation** (ICLR 2026), using class-conditional DiT-S/2 and EDM. This repository compares a 12-layer end-to-end denoiser (**B=1**) with three independently trained 4-layer denoisers (**B=3**).
+An independent PyTorch implementation of the CIFAR-10 image-generation experiment in [**DiffusionBlocks**](https://arxiv.org/pdf/2506.14202) by **Makoto Shing, Masanori Koyama and Takuya Akiba** (ICLR 2026). The comparison follows Table 2 of the paper.
+
+[Paper (PDF)](https://arxiv.org/pdf/2506.14202) · [Official Sakana AI repository](https://github.com/SakanaAI/DiffusionBlocks) · [How to cite](#citation)
+
+## Acknowledgements and scope
+
+Shing, Koyama and Akiba introduced the DiffusionBlocks method. Thanks to the authors and Sakana AI for releasing the [official implementation](https://github.com/SakanaAI/DiffusionBlocks) under Apache-2.0. At the time of this study, their public release covered classification. This repository independently implements the image-generation experiment using class-conditional DiT-S/2 and EDM.
+
+The experiments compare a 12-layer denoiser (B=1) with three independent four-layer specialists (B=3). The study includes training and sampling code, efficiency benchmarks, paired evaluation and an analysis of how noise specialization changes across three checkpoints.
 
 **Main finding:** at 100 effective epochs and 50,000 generated test images, B=3 uses much less training memory and inference compute, but it **does not beat B=1 on FID** in our implementation: **36.873 vs 33.010** (lower is better). See [REPORT.md](REPORT.md) for results and limits, and [DECISION_LOG.md](DECISION_LOG.md) for design choices and AI-use disclosure.
 
@@ -10,7 +18,24 @@ Run `python3 audit.py` from this directory with Python 3.12. The script reads th
 
 The middle specialist receives just four of 50 Karras updates. Equalizing step counts also changes the first interval. See the [paired experiment plan](NEXT.md).
 
-Based on [Shing, Koyama and Akiba, DiffusionBlocks](https://arxiv.org/abs/2506.14202) and the [authors’ repository](https://github.com/SakanaAI/DiffusionBlocks). The paper comparison below uses Table 2.
+## Citation
+
+Please cite the original paper when discussing the method. If you use this implementation, evaluation tools or experimental results, please also cite [this software](CITATION.cff) and identify the release or commit you used.
+
+<details>
+<summary>Original paper · BibTeX</summary>
+
+```bibtex
+@inproceedings{shing2026diffusionblocks,
+  author    = {Shing, Makoto and Koyama, Masanori and Akiba, Takuya},
+  title     = {{DiffusionBlocks}: Block-wise Neural Network Training via Diffusion Interpretation},
+  booktitle = {The Fourteenth International Conference on Learning Representations},
+  year      = {2026},
+  url       = {https://openreview.net/forum?id=pwVSmK71cS}
+}
+```
+
+</details>
 
 ## How it works
 
@@ -194,3 +219,40 @@ PYTHONPATH=src python tests/profile_flops.py --output runs/flops.json
 - [REPORT.md](REPORT.md), [DECISION_LOG.md](DECISION_LOG.md): research findings, limitations, decisions and AI-use disclosure
 
 **Scope:** this is a standalone image-generation implementation based on the paper. The official released DiffusionBlocks code covers classification; the image-generation implementation was not available to validate exact parity. This repository does **not** contain a copied upstream codebase. No claim of exact published-implementation equivalence is made.
+
+## Research extension — Noise specialization over training
+
+We evaluated a full 12-layer DiT and three independent four-layer
+noise specialists at checkpoints 10, 60 and 100 using 1,024 held-out
+CIFAR-10 images and five evaluation noise seeds.
+
+![Specialization trajectories](results/specialization_dynamics/trajectory.png)
+
+### Assigned specialist gain over the full DiT
+
+Positive values indicate lower weighted EDM denoising loss.
+
+| Noise region | Checkpoint 10 | Checkpoint 60 | Checkpoint 100 |
+|---|---:|---:|---:|
+| High | +1.14% | -0.33% | -0.48% |
+| Middle | +0.64% | -0.97% | -1.30% |
+| Low | +3.36% | -0.69% | -1.10% |
+
+Each specialist remained the strongest specialist in its assigned
+region across all nine checkpoint-region comparisons. However, the
+full DiT achieved lower mean denoising loss across all three regions
+at checkpoints 60 and 100.
+
+The largest change occurred in the low-noise region, with a
+4.46-percentage-point decline in relative specialist gain.
+
+![Denoising loss matrices](results/specialization_dynamics/loss.png)
+
+These exploratory results are conditional on the trained checkpoints.
+Independent training seeds and additional architectural controls
+remain future work.
+
+- [Research findings](docs/specialization-findings.md)
+- [Evaluation methodology](docs/specialization-dynamics.md)
+- [Numerical results](results/specialization_dynamics/summary.csv)
+- [Paired bootstrap changes](results/specialization_dynamics/changes.csv)

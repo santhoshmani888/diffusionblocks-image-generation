@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this implementation or its results, please cite this software and the original DiffusionBlocks paper by Shing, Koyama and Akiba (ICLR 2026)."
+type: software
+title: "DiffusionBlocks for Image Generation: CIFAR-10 Reproduction and Noise Specialization Study"
+authors:
+  - family-names: Mani
+    given-names: Santhosh
+repository-code: "https://github.com/santhoshmani888/diffusionblocks-image-generation"
+url: "https://github.com/santhoshmani888/diffusionblocks-image-generation"
+keywords:
+  - diffusion models
+  - image generation
+  - reproducibility
+  - CIFAR-10
