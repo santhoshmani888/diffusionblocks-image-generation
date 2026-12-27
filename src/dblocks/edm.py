@@ -80,9 +80,11 @@ def edm_training_loss(
     p_std: float = 1.2,
     sigmas: torch.Tensor | None = None,
     epsilon: torch.Tensor | None = None,
+    *,
+    reduction: str = "mean",
 ) -> torch.Tensor:
     """
-    Weighted EDM denoising loss.
+    Weighted EDM denoising loss. Use reduction="none" for per-image values.
 
     If sigmas is None:
         Sample noise levels internally (baseline behaviour).
@@ -148,4 +150,9 @@ def edm_training_loss(
         .mean(dim=1)
     )
 
-    return (weights * mse_per_sample).mean()
+    losses = weights * mse_per_sample
+    if reduction == "none":
+        return losses
+    if reduction == "mean":
+        return losses.mean()
+    raise ValueError("reduction must be 'none' or 'mean'")

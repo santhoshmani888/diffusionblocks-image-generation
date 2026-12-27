@@ -1,0 +1,95 @@
+{
+  "epochs": [
+    10,
+    60,
+    100
+  ],
+  "regions": [
+    "high",
+    "mid",
+    "low"
+  ],
+  "models": [
+    "baseline",
+    "high",
+    "mid",
+    "low"
+  ],
+  "seeds": [
+    11,
+    23,
+    47,
+    71,
+    97
+  ],
+  "images": 1024,
+  "batch": 32,
+  "torch": "2.16.0",
+  "numpy": "2.5.5",
+  "device": "mps",
+  "intervals": [
+    [
+      0.5050414640313312,
+      80.0
+    ],
+    [
+      0.17963247211160274,
+      0.5050414640313312
+    ],
+    [
+      0.002,
+      0.17963247211160274
+    ]
+  ],
+  "dataset": "CIFAR-10 test",
+  "selection_seed": 731,
+  "checkpoints": [
+    {
+      "file": "baseline_10epochs.pt",
+      "step": 1000,
+      "sha256": "244c632ab79435d1986f245bf494a0f5224466f4ea8e134972f41e96dc5e449e"
+    },
+    {
+      "file": "blocks_10epochs.pt",
+      "step": 3000,
+      "sha256": "dc18eb7459ca3d924a3ee1edefc2124a99e8185fc5af16f0ba4c00cd0cd26b0a"
+    },
+    {
+      "file": "baseline_60epochs.pt",
+      "step": 5860,
+      "sha256": "b5d6f51fbed467aaa6ad597761561a1cacc843249d8a46ce88503bf380c0df34"
+    },
+    {
+      "file": "blocks_60epochs.pt",
+      "step": 17580,
+      "sha256": "f6210989e34526af79ae3609b5cc2a3c7467526a47ab6471831e6382785535ee"
+    },
+    {
+      "file": "baseline_100epochs.pt",
+      "step": 9766,
+      "sha256": "364c8cf182f94fd1971281e49b6b3ecfe0c9821a47763f420122ab6fae105cfc"
+    },
+    {
+      "file": "blocks_100epochs.pt",
+      "step": 29298,
+      "sha256": "7f68bd926e6d62146a08d3f27e692676d2a50d52be9f589f983278e9dcb7f142"
+    }
+  ],
+  "input_sha256": {
+    "11/high": "c3dac680884bd9bb4eade335843c9e7d9b8f87a2361469a9fff059ef7ad864dd",
+    "11/mid": "b0e165244e1a0b3007fb2eab90300f967e3a9b91eee8ac3f26f7a762b2a1a572",
+    "11/low": "907f0183486adb7a87c589557e68a960c36c443cccd69949bf0f690a6c7b2032",
+    "23/high": "59b8801bd38d9cee700e3e7f6a70b8be87bdffa98a19bd22f996898bd9027d1a",
+    "23/mid": "d8676e5c5e039acc9dc08846ea317102dd659f9001c64656258c893afac86a3a",
+    "23/low": "df3b002e7340dbbefbb641823fc116516d5e1b8b6c7ea9efdcb24100715d7a6b",
+    "47/high": "71684c414ff895843fc6e061ac2c86a8dd17079832f2a47c2c120bec036b795e",
+    "47/mid": "88490264e25cf48736725e1b0e60ddecc372b12a3a7a15157f1ee7c408e7cad7",
+    "47/low": "023a57c95b82023abab78dde38474d7792580292ed34513d34e399e15ddf2963",
+    "71/high": "12c110062310c48c9a4031da0f4fbe7a4aafd69021fee299d69d74e09feb838a",
+    "71/mid": "35c873221799fab9d6e078dbdc80f504694d5b69920386f3dac9cc116131b3e8",
+    "71/low": "5933cd9a31f6397f347cc8fe6621221b1b7c08d9b4a343e908b0fb86175da644",
+    "97/high": "6b729fcad38cf659e3fc998bfd6d52b2ae151a39024f55b0f02f6ac04ec74ce2",
+    "97/mid": "8b00a48e1bb9e47f4f4dc7a861afa54861f2f8e67e6075765a1806513cbc05e4",
+    "97/low": "a4408d5f06582e73f292a77b89f2c5c4b81cffa3d896d881cf7c926b644da645"
+  }
+}
