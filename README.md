@@ -105,7 +105,25 @@ PYTHONPATH=src python -m dblocks.train \
 
 For example, to resume: use `--resume runs/baseline.pt` and the same training arguments, instead of `--checkpoint`. The resume logic restores optimizer and RNG states. Training schedules/seed and effective batch must match the checkpoint.
 
+### Paired sampling
+
+For new comparisons pass `--paired --schedule karras` to both exports.
+The exporter assigns class `i % 10` to image index i and generates its standard
+Gaussian input using a separate CPU generator keyed by protocol, seed and index.
+The sampler scales the tensor by the first sigma exactly once. With the same
+PyTorch build, changing the model or export batch size leaves these inputs fixed.
+The ordered SHA-256 digest covers sample IDs, labels and unscaled float32 noise.
+Equal input digests do not guarantee equal generated images or equal solver settings.
+
+Check both 100-epoch checkpoints locally with
+`python scripts/check_pairs.py "$DBLOCKS_CKPT_DIR"`.
+This writes ten images per model to temporary directories using four Euler steps
+and different batch sizes. It checks pairing only. It does not measure quality.
+
 ### Sample generation and test FID
+
+The historical results below used the original unpaired RNG path, which remains
+the default. New paired evaluations should be reported separately.
 
 ```bash
 # Change --mode and --checkpoint for B=3; use a fresh output directory.

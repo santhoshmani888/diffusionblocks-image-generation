@@ -137,9 +137,12 @@ def sample_edm(
     cfg_scale: float = 1.0,
     uncond_label: int = 10,
     schedule: str = "karras",
+    *,
+    initial_noise: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Sample images using deterministic Euler integration.
 
+    Optional initial_noise is unscaled N(0, I), with shape (N, C, H, W).
     The denoiser must accept (noisy_images, sigma, labels).
     """
 
@@ -155,13 +158,12 @@ def sample_edm(
         schedule=schedule,
     )
 
-    z = (
-        torch.randn(
-            (batch_size, *image_shape),
-            device=device,
-        )
-        * sigmas[0]
-    )
+    shape = (batch_size, *image_shape)
+    if initial_noise is None:
+        initial_noise = torch.randn(shape, device=device)
+    elif initial_noise.shape != shape or not initial_noise.is_floating_point():
+        raise ValueError(f"Expected floating-point initial_noise of shape {shape}")
+    z = initial_noise.to(device=device, dtype=sigmas.dtype) * sigmas[0]
 
     # Restore caller's training mode afterward.
     was_training = denoiser.training

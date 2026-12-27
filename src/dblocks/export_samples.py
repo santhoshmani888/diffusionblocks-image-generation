@@ -1,5 +1,6 @@
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from dblocks.blocks import (
 )
 from dblocks.dit import DiT
 from dblocks.edm import EDMPreconditioner
+from dblocks.paired import PROTOCOL, paired_inputs
 from dblocks.sampler import sample_edm
 from dblocks.train import get_device
 
@@ -57,6 +59,10 @@ def to_uint8(samples):
 
 @torch.inference_mode()
 def main(args):
+    paired = getattr(args, "paired", False)
+    if paired and args.schedule is None:
+        raise ValueError("--paired requires an explicit --schedule")
+    digest = hashlib.sha256() if paired else None
     torch.manual_seed(args.seed)
 
     device = get_device()
@@ -85,14 +91,12 @@ def main(args):
             args.num_images - saved,
         )
 
-        # Deterministic balanced class order.
-        labels = (
-            torch.arange(
-                saved,
-                saved + batch_size,
-                device=device,
-            ) % 10
-        )
+        if paired:
+            labels, noise = paired_inputs(args.seed, saved, batch_size, digest)
+            labels = labels.to(device)
+        else:
+            labels = torch.arange(saved, saved + batch_size, device=device) % 10
+            noise = None
 
         samples = sample_edm(
             denoiser,
@@ -100,6 +104,7 @@ def main(args):
             num_steps=args.num_steps,
             cfg_scale=args.cfg_scale,
             schedule=schedule,
+            initial_noise=noise,
         )
 
         if not bool(torch.isfinite(samples).all().item()):
@@ -131,7 +136,7 @@ def main(args):
 
     metadata = {
         "mode": args.mode,
-        "checkpoint": str(args.checkpoint),
+        "checkpoint": Path(args.checkpoint).name,
         "checkpoint_step": checkpoint_step,
         "seed": args.seed,
         "num_images": args.num_images,
@@ -141,6 +146,15 @@ def main(args):
         "class_counts": class_counts,
         "image_format": "RGB PNG, 32x32, uint8",
     }
+
+    if paired:
+        metadata.update(
+            input_protocol=PROTOCOL,
+            input_sha256=digest.hexdigest(),
+            batch_size=args.batch_size,
+            torch_version=str(torch.__version__),
+            device=str(device),
+        )
 
     with open(output_dir / "metadata.json", "w") as f:
         json.dump(metadata, f, indent=2)
@@ -167,7 +181,13 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--schedule",choices=["karras", "quantile"],default=None,)
 
+    parser.add_argument(
+        "--paired", action="store_true",
+        help="Use sample-ID keyed CPU noise with an explicit --schedule",
+    )
     args = parser.parse_args()
+    if args.paired and args.schedule is None:
+        parser.error("--paired requires --schedule")
 
     if (
         args.num_images < 1
